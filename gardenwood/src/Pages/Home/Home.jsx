@@ -1,7 +1,9 @@
-
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-
+import {
+  apiRequest,
+  getApiErrorMessage
+} from "../../Utils/api";
 import {
   FaAward,
   FaPalette,
@@ -11,13 +13,16 @@ import {
   FaFacebookF,
   FaWhatsapp
 } from "react-icons/fa";
-
+import {
+  getOptimizedImageUrl,
+  getResponsiveImageSrcSet
+} from "../../Utils/imageOptimization";
 import { FaArrowTrendUp } from "react-icons/fa6";
 
 import FurnitureCarousel from "../../Components/FurnitureCarousel/FurnitureCarousel";
 import UniversalCarousel from "../../Components/UniversalCarousel/UniversalCarousel";
 import ProductCard from "../../Components/ProductCard/ProductCard";
-
+import SEO from "../../Components/SEO/Seo";
 import "./Home.css";
 
 // =========================================
@@ -25,16 +30,7 @@ import "./Home.css";
 // =========================================
 
 
-async function fetchData(endpoint, signal) {
-  const BASE_URL = window.BASE_URL;
-  const response = await fetch(`${BASE_URL}${endpoint}`, { signal });
-  
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
 
-  return response.json();
-}
 
 // =========================================
 // HOME COMPONENT
@@ -65,13 +61,12 @@ function Home() {
         setProductsLoading(true);
         setProductsError("");
 
-        const data = await fetchData("/api/home/list", signal);
+        const data = await apiRequest("/api/home/list", { signal });
 
         setProducts(Array.isArray(data) ? data : []);
       } catch (error) {
         if (error.name !== "AbortError") {
-          setProductsError("Məhsulları yükləmək mümkün olmadı.");
-          console.error("Products API error:", error);
+          setProductsError(getApiErrorMessage(error));
         }
       } finally {
         if (!signal.aborted) {
@@ -85,11 +80,12 @@ function Home() {
         setCategoriesLoading(true);
         setCategoriesError("");
 
-        const data = await fetchData(
+        const data = await apiRequest(
           "/api/admin/category/list",
-          signal
+          {
+            signal
+          }
         );
-
         setCategories(Array.isArray(data) ? data : []);
       } catch (error) {
         if (error.name !== "AbortError") {
@@ -147,7 +143,10 @@ function Home() {
 
   return (
     <main className="divHome page-home">
-
+      <SEO
+        title="Garden Wood | Premium Bağ Mebelləri"
+        description="Garden Wood ilə premium bağ və həyət mebellərini kəşf edin. Müasir dizayn, keyfiyyətli materiallar və fərdi mebel seçimləri."
+      />
       {/* HERO */}
       <section className="hero-section" aria-label="Featured collections">
         <FurnitureCarousel />
@@ -206,10 +205,17 @@ function Home() {
                     <div className="category-image">
 
                       <img
-                        src={category.imageUrl || "/images/no-image.webp"}
+                        src={getOptimizedImageUrl(category.imageUrl, 480)}
+                        srcSet={getResponsiveImageSrcSet(
+                          category.imageUrl,
+                          [240, 320, 480, 640]
+                        )}
+                        sizes="(max-width: 600px) 33vw, 25vw"
                         alt={category.name}
                         loading="lazy"
                         decoding="async"
+                        width="480"
+                        height="480"
                       />
 
                     </div>

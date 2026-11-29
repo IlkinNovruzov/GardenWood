@@ -35,12 +35,6 @@
     align-items: center;
     overflow: hidden;
     border-radius: 18px;
-    background: radial-gradient(
-        circle at center,
-        #dfb17f 0%,
-        #dfb17f 37%,
-        transparent 37.5%
-    );
 }
 
 .main-product-image img {

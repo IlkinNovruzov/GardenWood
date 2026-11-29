@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import ProductCard from "../../Components/ProductCard/ProductCard";
 import "./ProductList.css";
+import SEO from "../../Components/SEO/Seo";
+import {
+    apiRequest,
+    getApiErrorMessage
+} from "../../Utils/api";
 
 function ProductListPage() {
     const [searchParams] = useSearchParams();
@@ -13,55 +18,53 @@ function ProductListPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    useEffect(() => {
-        const controller = new AbortController();
 
-        const fetchProducts = async () => {
-            try {
-                setLoading(true);
-                setError(null);
+useEffect(() => {
+    const controller = new AbortController();
 
-                const params = new URLSearchParams();
+    const fetchProducts = async () => {
+        try {
+            setLoading(true);
+            setError(null);
 
-                // Search filter
-                if (search.trim()) {
-                    params.append('search', search.trim());
-                }
+            const params = new URLSearchParams();
 
-                // Category filter
-                if (categoryId) {
-                    params.append('categoryId', categoryId);
-                }
-                console.log(params.toString())
-                const response = await fetch(
-                    `${window.BASE_URL}/api/admin/product/listt?${params.toString()}`,
-                    { signal: controller.signal }
-                );
-
-                if (!response.ok) {
-                    throw new Error('Failed to fetch products.');
-                }
-
-                const data = await response.json();
-
-                setProducts(data);
-
-            } catch (err) {
-                if (err.name !== 'AbortError') {
-                    setError(err.message);
-                }
-            } finally {
-                if (!controller.signal.aborted) {
-                    setLoading(false);
-                }
+            if (search.trim()) {
+                params.append("search", search.trim());
             }
-        };
 
-        fetchProducts();
+            if (categoryId) {
+                params.append("categoryId", categoryId);
+            }
 
-        return () => controller.abort();
+            const query = params.toString();
 
-    }, [search, categoryId]);
+            const data = await apiRequest(
+                `/api/admin/product/listt${query ? `?${query}` : ""}`,
+                {
+                    signal: controller.signal
+                }
+            );
+
+            setProducts(Array.isArray(data) ? data : []);
+
+        } catch (err) {
+            if (err.name !== "AbortError") {
+                setError(getApiErrorMessage(err));
+            }
+        } finally {
+            if (!controller.signal.aborted) {
+                setLoading(false);
+            }
+        }
+    };
+
+    fetchProducts();
+
+    return () => controller.abort();
+
+}, [search, categoryId]);
+
 
     if (loading) {
         return <div className="product-list">Loading products...</div>;
@@ -72,6 +75,20 @@ function ProductListPage() {
     }
 
     return (
+        <>
+         <SEO
+            title={
+                search
+                    ? `${search} | Garden Wood`
+                    : "Bağ Mebelləri və Kolleksiyalar | Garden Wood"
+            }
+            description="Garden Wood premium bağ mebelləri kolleksiyası. Müasir bağ divanları, masa dəstləri və açıq hava mebellərini kəşf edin."
+            robots={
+                search || categoryId
+                    ? "noindex, follow"
+                    : "index, follow"
+            }
+        />
         <div className="product-grid">
 
             {products.length === 0 ? (
@@ -93,6 +110,7 @@ function ProductListPage() {
             )}
 
         </div>
+        </>
     );
 }
 
